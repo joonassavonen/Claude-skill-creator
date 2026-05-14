@@ -1,0 +1,102 @@
+.canvasWrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.canvasWrap canvas {
+  pointer-events: none;
+}
+
+.htmlWrap {
+  pointer-events: none;
+}
+
+.badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--accent, var(--terra));
+  border: 1.5px solid var(--accent, var(--terra));
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-soft);
+  transform: translateY(0);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  cursor: pointer;
+}
+
+.badge:hover,
+.badge:focus-visible,
+.badgeHovered {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-strong);
+  background: var(--accent, var(--terra));
+  color: var(--paper);
+}
+
+.badgeNumber {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+}
+
+.badgeStop {
+  border-radius: 999px;
+}
+
+.badgeHotel {
+  border-radius: 6px;
+  padding: 0 6px;
+}
+
+.card {
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(280px, 70vw);
+  padding: 10px 12px 12px;
+  background: var(--paper);
+  border: 1px solid rgba(28, 39, 51, 0.12);
+  border-radius: 12px;
+  box-shadow: var(--shadow-strong);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+  z-index: 50;
+}
+
+.cardEyebrow {
+  font-family: var(--font-body);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.cardNote {
+  color: var(--ink-soft);
+}

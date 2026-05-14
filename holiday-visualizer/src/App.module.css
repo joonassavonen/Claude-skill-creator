@@ -1,0 +1,43 @@
+.shell {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+}
+
+.titleBar {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(250, 246, 236, 0.6);
+}
+
+.titleEyebrow {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.titleHead {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+@media (min-width: 900px) {
+  .titleBar {
+    top: 28px;
+    left: 32px;
+  }
+
+  .titleHead {
+    font-size: 48px;
+  }
+}

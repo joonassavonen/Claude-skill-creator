@@ -1,0 +1,91 @@
+:root {
+  --terra: #c0623d;
+  --terra-deep: #934223;
+  --sea: #1d4d6b;
+  --sea-deep: #102f44;
+  --paper: #faf6ec;
+  --cream: #f5ecd9;
+  --ink: #1c2733;
+  --ink-soft: #44525f;
+  --sand: #e8d8b5;
+  --sand-deep: #d8c294;
+  --olive: #6e7a4b;
+
+  --day-1: #c0623d;
+  --day-2: #d98b4f;
+  --day-3: #b56b8c;
+  --day-4: #1d4d6b;
+  --day-5: #5a8a7d;
+  --day-6: #c5995a;
+  --day-7: #8a4a2d;
+  --day-8: #3a6b86;
+
+  --shadow-soft: 0 6px 24px -8px rgba(28, 39, 51, 0.18);
+  --shadow-strong: 0 16px 48px -16px rgba(28, 39, 51, 0.32);
+
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --sheet-radius: 22px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.maplibregl-canvas:focus {
+  outline: none;
+}
+
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  font-family: var(--font-body) !important;
+  font-size: 10px !important;
+  opacity: 0.6;
+}
