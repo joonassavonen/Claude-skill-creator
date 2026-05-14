@@ -5,6 +5,7 @@ import { buildMapStyle } from '../lib/mapStyle';
 import { MapContext } from '../lib/MapContext';
 import { MarkerOverlay } from './MarkerOverlay';
 import { CameraController } from './CameraController';
+import { RouteLayer } from './RouteLayer';
 import styles from './MapView.module.css';
 
 /** Initial camera target: offshore east of Sardinia, looking back at the island. */
@@ -57,6 +58,7 @@ export function MapView() {
       <div ref={containerRef} className={styles.map} />
       {ready && mapRef.current && (
         <MapContext.Provider value={mapRef.current}>
+          <RouteLayer />
           <MarkerOverlay />
           <CameraController />
         </MapContext.Provider>

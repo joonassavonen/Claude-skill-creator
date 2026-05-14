@@ -5,7 +5,9 @@ export type StopType =
   | 'food'
   | 'view'
   | 'hike'
-  | 'site';
+  | 'site'
+  | 'boat'
+  | 'airport';
 
 export interface Stop {
   name: string;
@@ -13,6 +15,8 @@ export interface Stop {
   lng: number;
   type: StopType;
   note: string;
+  /** Optional flag for stops that need an advance reservation. */
+  reservation?: boolean;
 }
 
 export interface Hotel {
@@ -25,12 +29,13 @@ export interface Hotel {
 export interface Day {
   /** Sequential day number, 1-based. */
   number: number;
-  /** ISO date, e.g. '2026-07-17'. */
+  /** ISO date, e.g. '2026-07-18'. */
   date: string;
   title: string;
-  /** Day accent color (hex). */
+  /** Day accent color, hex. */
   color: string;
-  hotel: Hotel;
+  /** Where you sleep that night. `null` on the final departure day. */
+  hotel: Hotel | null;
   stops: Stop[];
 }
 

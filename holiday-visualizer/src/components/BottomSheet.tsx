@@ -101,7 +101,9 @@ export function BottomSheet() {
             </>
           ) : (
             <>
-              <div className={styles.eyebrow}>17 – 25 July 2026</div>
+              <div className={styles.eyebrow}>
+                17 – 25 July 2026 · 3 travellers
+              </div>
               <h2 className={styles.title}>Sardinia, eight days</h2>
             </>
           )}
@@ -124,13 +126,23 @@ function DayProgram({ dayNumber }: { dayNumber: number }) {
   if (!day) return null;
   return (
     <article className={styles.program}>
-      <section className={styles.section}>
-        <header className={styles.sectionHead}>
-          <span className={styles.sectionKicker}>Stay</span>
-          <h3 className={styles.sectionTitle}>{day.hotel.name}</h3>
-        </header>
-        {day.hotel.note && <p className={styles.note}>{day.hotel.note}</p>}
-      </section>
+      {day.hotel ? (
+        <section className={styles.section}>
+          <header className={styles.sectionHead}>
+            <span className={styles.sectionKicker}>Stay</span>
+            <h3 className={styles.sectionTitle}>{day.hotel.name}</h3>
+          </header>
+          {day.hotel.note && <p className={styles.note}>{day.hotel.note}</p>}
+        </section>
+      ) : (
+        <section className={styles.section}>
+          <header className={styles.sectionHead}>
+            <span className={styles.sectionKicker}>Departure</span>
+            <h3 className={styles.sectionTitle}>Cagliari Elmas</h3>
+          </header>
+          <p className={styles.note}>Last leg — no overnight stay.</p>
+        </section>
+      )}
       <section className={styles.section}>
         <header className={styles.sectionHead}>
           <span className={styles.sectionKicker}>Program</span>
@@ -147,7 +159,12 @@ function DayProgram({ dayNumber }: { dayNumber: number }) {
                 {i + 1}
               </span>
               <div className={styles.stopBody}>
-                <div className={styles.stopName}>{s.name}</div>
+                <div className={styles.stopName}>
+                  {s.name}
+                  {s.reservation && (
+                    <span className={styles.stopFlag}>Reservation</span>
+                  )}
+                </div>
                 <div className={styles.stopType}>{s.type}</div>
                 <p className={styles.stopNote}>{s.note}</p>
               </div>
@@ -163,9 +180,10 @@ function TripOverview() {
   return (
     <article className={styles.program}>
       <p className={styles.lede}>
-        Eight days threading the coast from the granite hideaways of
-        Costa Smeralda, down the wild east coast, into the Barbagia
-        mountains, and ending at the south-coast dunes of Chia.
+        Eight days threading the island — Cagliari and its old town,
+        the Golfo di Orosei by boat, the granite Maddalena archipelago,
+        the Catalan-Sardinian quarters of Alghero, and the southern
+        dunes of Chia before flying home.
       </p>
       <ol className={styles.overview}>
         {TRIP.map(day => (

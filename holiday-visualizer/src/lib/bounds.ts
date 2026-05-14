@@ -1,12 +1,10 @@
 import type { LngLatBoundsLike } from 'maplibre-gl';
 import type { Day } from '../types';
 
-/** Bounding box that contains all stops on a day (incl. hotel). */
+/** Bounding box that contains all stops on a day (incl. hotel if any). */
 export function boundsForDay(day: Day): LngLatBoundsLike {
-  const pts = [
-    [day.hotel.lng, day.hotel.lat] as [number, number],
-    ...day.stops.map(s => [s.lng, s.lat] as [number, number]),
-  ];
+  const pts: [number, number][] = day.stops.map(s => [s.lng, s.lat]);
+  if (day.hotel) pts.push([day.hotel.lng, day.hotel.lat]);
   return boundsForPoints(pts);
 }
 
@@ -14,7 +12,7 @@ export function boundsForDay(day: Day): LngLatBoundsLike {
 export function boundsForTrip(days: Day[]): LngLatBoundsLike {
   const pts: [number, number][] = [];
   for (const day of days) {
-    pts.push([day.hotel.lng, day.hotel.lat]);
+    if (day.hotel) pts.push([day.hotel.lng, day.hotel.lat]);
     for (const s of day.stops) pts.push([s.lng, s.lat]);
   }
   return boundsForPoints(pts);

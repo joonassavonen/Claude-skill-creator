@@ -1,35 +1,32 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrthographicCamera } from '@react-three/drei';
-import { useRef } from 'react';
 import * as THREE from 'three';
 import { MapContext, useMap } from '../lib/MapContext';
 import { useTripStore, stopId } from '../store/useTripStore';
 import { TRIP } from '../data/trip';
-import type { Day, Stop, Hotel } from '../types';
+import type { Day, Stop, Hotel, StopType } from '../types';
 import styles from './MarkerOverlay.module.css';
 
 /**
  * 3D pin overlay synced to the MapLibre camera.
  *
- * Approach (chosen for speed of implementation):
- *
+ * Chosen for speed of implementation:
  *   - A full-screen R3F <Canvas> floats above the MapLibre canvas.
- *   - An orthographic camera maps directly to CSS pixel coords, so each
- *     marker is a 3D group positioned via `map.project([lng, lat])` on
+ *   - An orthographic camera maps directly to CSS pixel coords; each
+ *     marker is a 3D group positioned via `map.project([lng, lat])`
  *     every frame.
- *   - The pin geometry itself is real Three.js (cone + sphere or box +
- *     pyramid) with `meshStandardMaterial` and a directional light, so
- *     it picks up shading. The number badge + hover card is HTML, via
- *     drei's `<Html>`, anchored to the same group.
- *   - The canvas wrapper has `pointer-events: none`; only the `<Html>`
- *     badges set `pointer-events: auto`, so map gestures (pan/zoom/pitch)
- *     pass through everywhere except on the badges themselves.
+ *   - Marker geometry is real Three.js: a tilted spike with a
+ *     type-specific head (parasol, mountain, column, building cluster,
+ *     boat, parasol, etc.) — see `HeadIcon`.
+ *   - The label badge + hover card is HTML, via drei `<Html>`, anchored
+ *     to the same group. Canvas itself has `pointer-events: none`; only
+ *     the `<Html>` badge sets `pointer-events: auto`, so map gestures
+ *     pass through everywhere except on badges.
  *
  * Trade-off: pins stay screen-upright; they don't tilt with the map's
- * pitch. That's fine for an editorial-poster aesthetic and avoids fighting
- * MapLibre's matrix. Upgrade path: switch to a perspective camera whose
- * projection mirrors MapLibre's model-view matrix.
+ * pitch. Upgrade path: switch to a perspective camera whose projection
+ * mirrors MapLibre's MVP matrix, or render as a custom MapLibre layer.
  */
 
 interface Marker {
@@ -37,13 +34,16 @@ interface Marker {
   lng: number;
   lat: number;
   label: string;
-  type: 'stop' | 'hotel';
+  /** Coarse: hotel marker vs. stop marker. */
+  role: 'stop' | 'hotel';
+  /** Fine: drives which 3D head icon renders. */
+  stopType: StopType;
   color: string;
-  /** For stops: 1-based index within the day. */
   numberInDay?: number;
   dayNumber: number;
   note: string;
   fullName: string;
+  reservation?: boolean;
 }
 
 function markersForSelection(
@@ -51,10 +51,11 @@ function markersForSelection(
   selected: number | 'all',
 ): Marker[] {
   const out: Marker[] = [];
-  const includeDay = (day: Day) => selected === 'all' || day.number === selected;
+  const includeDay = (day: Day) =>
+    selected === 'all' || day.number === selected;
   for (const day of days) {
     if (!includeDay(day)) continue;
-    addHotelMarker(out, day.hotel, day);
+    if (day.hotel) addHotelMarker(out, day.hotel, day);
     day.stops.forEach((stop, i) => addStopMarker(out, stop, day, i));
   }
   return dedupeByLocation(out);
@@ -68,7 +69,8 @@ function addHotelMarker(out: Marker[], h: Hotel, day: Day): void {
     label: 'Stay',
     fullName: h.name,
     note: h.note ?? `Hotel for Day ${day.number}.`,
-    type: 'hotel',
+    role: 'hotel',
+    stopType: 'hotel',
     color: day.color,
     dayNumber: day.number,
   });
@@ -87,14 +89,15 @@ function addStopMarker(
     label: String(index + 1),
     fullName: stop.name,
     note: stop.note,
-    type: stop.type === 'hotel' ? 'hotel' : 'stop',
+    role: stop.type === 'hotel' ? 'hotel' : 'stop',
+    stopType: stop.type,
     color: day.color,
     numberInDay: index + 1,
     dayNumber: day.number,
+    reservation: stop.reservation,
   });
 }
 
-/** Hotel and a stop at the same coords would draw two pins on top of each other. */
 function dedupeByLocation(markers: Marker[]): Marker[] {
   const seen = new Map<string, Marker>();
   for (const m of markers) {
@@ -104,8 +107,13 @@ function dedupeByLocation(markers: Marker[]): Marker[] {
       seen.set(key, m);
       continue;
     }
-    if (m.type === 'hotel' && existing.type !== 'hotel') {
-      seen.set(key, { ...existing, type: 'hotel', fullName: m.fullName });
+    if (m.role === 'hotel' && existing.role !== 'hotel') {
+      seen.set(key, {
+        ...existing,
+        role: 'hotel',
+        stopType: 'hotel',
+        fullName: m.fullName,
+      });
     }
   }
   return [...seen.values()];
@@ -134,8 +142,13 @@ export function MarkerOverlay() {
           <ambientLight intensity={0.6} />
           <directionalLight
             position={[200, 400, 300]}
-            intensity={0.9}
+            intensity={0.95}
             color="#fff4dc"
+          />
+          <directionalLight
+            position={[-300, 100, 200]}
+            intensity={0.35}
+            color="#cfe2ec"
           />
           {markers.map(m => (
             <PinNode key={m.id} marker={m} />
@@ -175,17 +188,18 @@ function PinNode({ marker }: { marker: Marker }) {
     const p = map.project([marker.lng, marker.lat]);
     const { width, height } = map.getCanvas().getBoundingClientRect();
     groupRef.current.position.set(p.x - width / 2, height / 2 - p.y, 0);
-    const hoveredScale = isHovered ? 1.18 : 1;
-    groupRef.current.scale.setScalar(hoveredScale);
+    groupRef.current.scale.setScalar(isHovered ? 1.18 : 1);
   });
-
-  const Mesh = marker.type === 'hotel' ? HouseMesh : PinMesh;
 
   return (
     <group ref={groupRef}>
-      <Mesh color={marker.color} />
+      {marker.role === 'hotel' ? (
+        <HouseMesh color={marker.color} />
+      ) : (
+        <StopPin color={marker.color} type={marker.stopType} />
+      )}
       <Html
-        position={[0, marker.type === 'hotel' ? 24 : 28, 0]}
+        position={[0, marker.role === 'hotel' ? 26 : 30, 0]}
         center
         zIndexRange={[100, 0]}
         wrapperClass={styles.htmlWrap}
@@ -194,28 +208,37 @@ function PinNode({ marker }: { marker: Marker }) {
         <button
           type="button"
           className={`${styles.badge} ${
-            marker.type === 'hotel' ? styles.badgeHotel : styles.badgeStop
+            marker.role === 'hotel' ? styles.badgeHotel : styles.badgeStop
           } ${isHovered ? styles.badgeHovered : ''}`}
           style={{ ['--accent' as 'color']: marker.color }}
           onPointerEnter={() => setHoveredStopId(marker.id)}
           onPointerLeave={() => setHoveredStopId(null)}
           onFocus={() => setHoveredStopId(marker.id)}
           onBlur={() => setHoveredStopId(null)}
-          onClick={() =>
-            setHoveredStopId(isHovered ? null : marker.id)
-          }
+          onClick={() => setHoveredStopId(isHovered ? null : marker.id)}
           aria-label={`${marker.fullName} — ${marker.note}`}
         >
-          {marker.type === 'hotel' ? (
+          {marker.role === 'hotel' ? (
             <HotelGlyph />
           ) : (
             <span className={styles.badgeNumber}>{marker.label}</span>
+          )}
+          {marker.reservation && (
+            <span
+              className={styles.reservation}
+              title="Reservation required"
+            >
+              !
+            </span>
           )}
         </button>
         {isHovered && (
           <div className={styles.card} role="tooltip">
             <div className={styles.cardEyebrow}>
-              {marker.type === 'hotel' ? 'Stay' : `Day ${marker.dayNumber}`}
+              {marker.role === 'hotel' ? 'Stay' : `Day ${marker.dayNumber}`}
+              {marker.reservation && (
+                <span className={styles.cardFlag}>Reservation</span>
+              )}
             </div>
             <div className={styles.cardTitle}>{marker.fullName}</div>
             <div className={styles.cardNote}>{marker.note}</div>
@@ -226,37 +249,32 @@ function PinNode({ marker }: { marker: Marker }) {
   );
 }
 
-function PinMesh({ color }: { color: string }) {
-  const resolved = resolveColor(color);
+/* ------------------------ 3D pin (stops) ------------------------ */
+
+function StopPin({ color, type }: { color: string; type: StopType }) {
   return (
     <group rotation={[-0.25, 0, 0]}>
       <mesh position={[0, -2, -2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[10, 24]} />
+        <circleGeometry args={[11, 24]} />
         <meshBasicMaterial color="#1c2733" opacity={0.18} transparent />
       </mesh>
       <mesh position={[0, -10, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[4, 20, 18]} />
-        <meshStandardMaterial color={resolved} roughness={0.55} metalness={0.05} />
+        <coneGeometry args={[3, 16, 18]} />
+        <meshStandardMaterial color={color} roughness={0.55} metalness={0.04} />
       </mesh>
-      <mesh position={[0, 6, 0]}>
-        <sphereGeometry args={[10, 28, 28]} />
-        <meshStandardMaterial color={resolved} roughness={0.45} metalness={0.05} />
-      </mesh>
-      <mesh position={[0, 6, 9]}>
-        <circleGeometry args={[5, 24]} />
-        <meshBasicMaterial color="#faf6ec" />
-      </mesh>
+      <group position={[0, 8, 0]}>
+        <HeadIcon type={type} color={color} />
+      </group>
     </group>
   );
 }
 
 function HouseMesh({ color }: { color: string }) {
-  const resolved = resolveColor(color);
   return (
     <group rotation={[-0.25, 0, 0]}>
       <mesh position={[0, -4, -2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[12, 24]} />
-        <meshBasicMaterial color="#1c2733" opacity={0.2} transparent />
+        <circleGeometry args={[13, 24]} />
+        <meshBasicMaterial color="#1c2733" opacity={0.22} transparent />
       </mesh>
       <mesh position={[0, 4, 0]}>
         <boxGeometry args={[14, 12, 12]} />
@@ -264,11 +282,207 @@ function HouseMesh({ color }: { color: string }) {
       </mesh>
       <mesh position={[0, 14, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[10.5, 8, 4]} />
-        <meshStandardMaterial color={resolved} roughness={0.6} />
+        <meshStandardMaterial color={color} roughness={0.6} />
       </mesh>
       <mesh position={[0, 2, 6.05]}>
         <planeGeometry args={[3, 4]} />
-        <meshBasicMaterial color={resolved} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ----------------------- type-specific heads ----------------------- */
+
+function HeadIcon({ type, color }: { type: StopType; color: string }) {
+  switch (type) {
+    case 'beach':
+      return <ParasolIcon color={color} />;
+    case 'view':
+      return <MountainIcon color={color} />;
+    case 'site':
+      return <ColumnIcon color={color} />;
+    case 'city':
+      return <CityIcon color={color} />;
+    case 'food':
+      return <CupIcon color={color} />;
+    case 'boat':
+      return <BoatIcon color={color} />;
+    case 'airport':
+      return <PlaneIcon color={color} />;
+    case 'hike':
+      return <TentIcon color={color} />;
+    default:
+      return <DefaultHead color={color} />;
+  }
+}
+
+function DefaultHead({ color }: { color: string }) {
+  return (
+    <mesh>
+      <sphereGeometry args={[8, 24, 24]} />
+      <meshStandardMaterial color={color} roughness={0.45} />
+    </mesh>
+  );
+}
+
+function ParasolIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, -6, 0]}>
+        <cylinderGeometry args={[0.6, 0.6, 14, 8]} />
+        <meshStandardMaterial color="#1c2733" />
+      </mesh>
+      <mesh position={[0, 3, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[11, 5, 24, 1, true]} />
+        <meshStandardMaterial color={color} roughness={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 5.4, 0]}>
+        <sphereGeometry args={[1.1, 12, 12]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+    </group>
+  );
+}
+
+function MountainIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0, 0]}>
+        <coneGeometry args={[9, 18, 4]} />
+        <meshStandardMaterial color={color} roughness={0.65} flatShading />
+      </mesh>
+      <mesh position={[0, 6, 0]}>
+        <coneGeometry args={[3, 5, 4]} />
+        <meshStandardMaterial color="#faf6ec" flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+function ColumnIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, -7, 0]}>
+        <boxGeometry args={[11, 2.2, 7]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[-3, 0, 0]}>
+        <cylinderGeometry args={[1.7, 1.7, 12, 14]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+      <mesh position={[3, 0, 0]}>
+        <cylinderGeometry args={[1.7, 1.7, 12, 14]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+      <mesh position={[0, 7.5, 0]}>
+        <boxGeometry args={[12, 2.2, 7]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 11, 0]} rotation={[0, 0, 0]}>
+        <coneGeometry args={[7.5, 3.5, 3]} />
+        <meshStandardMaterial color={color} flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+function CityIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[-5, -2, 0]}>
+        <boxGeometry args={[5, 12, 5]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 1, 0]}>
+        <boxGeometry args={[5, 18, 5]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[5, -3, 0]}>
+        <boxGeometry args={[5, 10, 5]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 11, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <coneGeometry args={[4, 4, 4]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+    </group>
+  );
+}
+
+function CupIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, -5, 0]}>
+        <cylinderGeometry args={[8, 8, 1.6, 24]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+      <mesh position={[0, 1, 0]}>
+        <cylinderGeometry args={[5.5, 4, 8, 18]} />
+        <meshStandardMaterial color={color} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 5.4, 0]}>
+        <cylinderGeometry args={[5.7, 5.7, 0.6, 18]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+    </group>
+  );
+}
+
+function BoatIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, -4, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry
+          args={[3.6, 5.4, 14, 16, 1, false, 0, Math.PI]}
+        />
+        <meshStandardMaterial color={color} flatShading />
+      </mesh>
+      <mesh position={[0, 3, 0]}>
+        <cylinderGeometry args={[0.5, 0.5, 14, 8]} />
+        <meshStandardMaterial color="#1c2733" />
+      </mesh>
+      <mesh position={[3, 4, 0]}>
+        <planeGeometry args={[6.5, 10]} />
+        <meshStandardMaterial color="#faf6ec" side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function PlaneIcon({ color }: { color: string }) {
+  return (
+    <group rotation={[0, 0, Math.PI / 8]}>
+      <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[1.4, 1.4, 16, 14]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[-1, 0, 0]}>
+        <boxGeometry args={[16, 0.8, 4]} />
+        <meshStandardMaterial color="#faf6ec" />
+      </mesh>
+      <mesh position={[-6, 1.5, 0]}>
+        <boxGeometry args={[3, 4, 0.6]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[6.5, 0, 0]} rotation={[0, 0, -Math.PI / 4]}>
+        <coneGeometry args={[1.8, 4, 12]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+    </group>
+  );
+}
+
+function TentIcon({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0, 0]}>
+        <coneGeometry args={[8, 14, 3]} />
+        <meshStandardMaterial color={color} flatShading />
+      </mesh>
+      <mesh position={[0, -1, 4.1]}>
+        <planeGeometry args={[3, 6]} />
+        <meshBasicMaterial color="#1c2733" />
       </mesh>
     </group>
   );
@@ -291,28 +505,4 @@ function HotelGlyph() {
       <path d="M9 21v-6h6v6" />
     </svg>
   );
-}
-
-const DAY_VAR_FALLBACK: Record<string, string> = {
-  '--day-1': '#c0623d',
-  '--day-2': '#d98b4f',
-  '--day-3': '#b56b8c',
-  '--day-4': '#1d4d6b',
-  '--day-5': '#5a8a7d',
-  '--day-6': '#c5995a',
-  '--day-7': '#8a4a2d',
-  '--day-8': '#3a6b86',
-};
-
-/** Three's `Color` can't parse `var(--day-1)`, so resolve it ourselves. */
-function resolveColor(input: string): string {
-  const match = input.match(/var\((--[a-z0-9-]+)\)/i);
-  if (!match) return input;
-  if (typeof window !== 'undefined') {
-    const value = getComputedStyle(document.documentElement)
-      .getPropertyValue(match[1])
-      .trim();
-    if (value) return value;
-  }
-  return DAY_VAR_FALLBACK[match[1]] ?? '#c0623d';
 }

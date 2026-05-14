@@ -16,10 +16,15 @@ Then open <http://localhost:5173>.
 ## Stack
 
 - **Vite + React 18 + TypeScript** (strict mode)
-- **MapLibre GL JS** with 3D terrain (AWS Terrarium DEM tiles) and a
-  custom warm-Mediterranean style on top of OpenFreeMap vector tiles
+- **MapLibre GL JS** with 3D terrain (AWS Terrarium DEM tiles), 3D
+  building extrusion in towns, and a custom warm-Mediterranean style
+  on top of OpenFreeMap vector tiles
+- **GeoJSON drive routes** rendered as a dashed line layer that
+  switches with the selected day
 - **@react-three/fiber + drei** for the 3D pin overlay on a separate
-  full-screen canvas
+  full-screen canvas, with per-type pin heads (parasol for beaches,
+  mountain for viewpoints, mini buildings for cities, columns for
+  ruins, boat for boat days, etc.)
 - **zustand** for selected-day state
 - **framer-motion** for the mobile bottom sheet
 
@@ -59,9 +64,12 @@ src/
     mapStyle.ts             Custom MapLibre style + palette
     bounds.ts               Bounding-box helpers
     MapContext.ts           React context bridging MapLibre into R3F
+  lib/
+    route.ts                Per-day GeoJSON LineString builder
   components/
     MapView.tsx             Hosts MapLibre + R3F overlay + camera controller
     MarkerOverlay.tsx       R3F canvas with 3D pins and <Html> tooltips
+    RouteLayer.tsx          GeoJSON line layer for the daily drive route
     CameraController.tsx    flyTo on selectedDay changes
     DaySelector.tsx         Day 1–8 + "All" pill row
     BottomSheet.tsx         Pull-to-expand mobile sheet / desktop side panel
