@@ -1,0 +1,1314 @@
+{%- comment -%}
+  ══════════════════════════════════════════════════════════════
+  HESATEK PRODUCT SECTION v4
+  sections/hesatek-product.liquid
+  ══════════════════════════════════════════════════════════════
+{%- endcomment -%}
+
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+{%- assign product_form_id = 'ht-form-' | append: section.id -%}
+
+{% style %}
+
+.ht-product *, .ht-product *::before, .ht-product *::after {
+    box-sizing: border-box;
+}
+.ht-product img {
+    max-width: 100%;
+    height: auto;
+}
+
+  .ht-product {
+    --ht-green: {{ section.settings.accent_color }};
+    --ht-green-dark: {{ section.settings.accent_color | color_darken: 12 }};
+    --ht-green-light: {{ section.settings.accent_color | color_lighten: 45 }};
+    --ht-text: #17120f;
+    --ht-heading: #0d0a08;
+    --ht-muted: #677279;
+    --ht-border: #e1e3e4;
+    --ht-bg: #ffffff;
+    --ht-bg-soft: #f4f5f6;
+    --ht-gallery-max-h: 640px;
+    --ht-sticky-top: 20%;
+    --ht-r: 10px;
+    max-width: none;
+    margin: 0;
+    padding: 50px 20px 60px;
+    background: #fff;
+    overflow-x: clip;
+    box-sizing: border-box;
+  }
+
+  .ht-product :focus { outline: none; }
+  .ht-product :focus-visible {
+    outline: 2px solid var(--ht-green);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .ht-gal__dot:focus-visible,
+  .ht-share__btn:focus-visible,
+  .ht-lb__close:focus-visible,
+  .ht-lb__nav:focus-visible { outline-offset: 3px; }
+
+  .ht-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  /* ═══ GALLERY — Horizontal Carousel ═══ */
+  .ht-gal { position: sticky; top: var(--ht-sticky-top); min-width: 0; align-self: start; padding-bottom: 24px; }
+
+  .ht-gal__carousel {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ht-gal__track {
+    display: flex;
+    transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .ht-gal__slide {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    height: var(--ht-gallery-max-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-in;
+  }
+
+  .ht-gal__slide img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Peek: show a sliver of the next slide */
+  .ht-gal__carousel--peek .ht-gal__slide {
+    flex: 0 0 88%;
+    margin-right: 10px;
+  }
+
+  /* Carousel nav arrows (desktop only) */
+  .ht-gal__arrow {
+    display: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 2px 10px rgba(0,0,0,.1);
+    color: #333;
+    font-size: 18px;
+    cursor: pointer;
+    z-index: 3;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s, transform .2s, opacity .2s;
+    padding: 0;
+    opacity: .7;
+  }
+  .ht-gal__carousel:hover .ht-gal__arrow,
+  .ht-gal__arrow:focus-visible { opacity: 1; }
+  .ht-gal__arrow:hover { background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.15); }
+  .ht-gal__arrow:active { transform: translateY(-50%) scale(.92); }
+  .ht-gal__arrow--prev { left: 12px; }
+  .ht-gal__arrow--next { right: 12px; }
+
+  /* Dot indicators */
+  .ht-gal__dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 0 4px;
+  }
+  .ht-gal__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: background .25s, transform .25s;
+  }
+  .ht-gal__dot:hover { background: #999; }
+  .ht-gal__dot.is-active {
+    background: #333;
+    transform: scale(1.2);
+  }
+
+  /* ═══ LIGHTBOX ═══ */
+  .ht-lb {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0,0,0,.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .ht-lb.is-open { display: flex; animation: htLbFadeIn .3s ease; }
+  @keyframes htLbFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .ht-lb__topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    z-index: 4;
+    background: linear-gradient(to bottom, rgba(0,0,0,.4), transparent);
+  }
+  .ht-lb__count { color: rgba(255,255,255,.8); font-size: 14px; font-weight: 600; }
+  .ht-lb__close {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.1);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s, border-color .2s;
+    padding: 0;
+  }
+  .ht-lb__close:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); }
+
+  .ht-lb__stage {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 80px;
+    user-select: none;
+  }
+  .ht-lb__img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .ht-lb__img.is-switching { opacity: 0; transform: scale(.97); }
+
+  .ht-lb__nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s, border-color .2s, transform .2s;
+    z-index: 3;
+    padding: 0;
+  }
+  .ht-lb__nav:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
+  .ht-lb__nav:active { transform: translateY(-50%) scale(.92); }
+  .ht-lb__nav--prev { left: 16px; }
+  .ht-lb__nav--next { right: 16px; }
+
+  .ht-lb__thumbstrip {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    overflow-x: auto;
+    justify-content: center;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ht-lb__thumbstrip::-webkit-scrollbar { height: 0; }
+  .ht-lb__mthumb {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,.15);
+    cursor: pointer;
+    padding: 2px;
+    background: rgba(255,255,255,.05);
+    transition: border-color .2s, opacity .2s;
+    opacity: .5;
+  }
+  .ht-lb__mthumb:hover { opacity: .8; }
+  .ht-lb__mthumb.is-active { border-color: #fff; opacity: 1; }
+  .ht-lb__mthumb img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; display: block; }
+
+  /* Info */
+  .ht-info { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
+  .ht-vendor { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ht-green); margin: 0; }
+  .ht-title { font-size: 28px; font-weight: 700; color: var(--ht-heading); margin: 0; line-height: 1.25; }
+
+  /* Savings badge */
+  .ht-savings { display: inline-flex; align-items: center; gap: 6px; background: var(--ht-green); color: #fff; font-size: 14px; font-weight: 700; padding: 5px 14px; border-radius: 6px; width: fit-content; }
+
+  /* Price */
+  .ht-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ht-price__now { font-size: 28px; font-weight: 800; color: var(--ht-heading); }
+  .ht-price__was { font-size: 17px; color: var(--ht-muted); text-decoration: line-through; }
+  .ht-price__tax { font-size: 12px; color: var(--ht-muted); flex-basis: 100%; margin: 0; }
+
+  /* Short description */
+  .ht-short-desc { font-size: 14px; line-height: 1.6; color: #444; margin: 0; }
+
+  /* Stars + Share */
+  .ht-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .ht-stars { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ht-muted); }
+  .ht-stars__icons { display: flex; gap: 1px; }
+  .ht-stars__star { color: #f5c518; font-size: 16px; }
+  .ht-stars__star--empty { color: #d9d9d9; }
+  .ht-share { display: flex; gap: 8px; }
+  .ht-share__btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ht-border); background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; color: var(--ht-muted); padding: 0; }
+  .ht-share__btn:hover { background: var(--ht-green); border-color: var(--ht-green); color: #fff; transform: translateY(-1px); }
+  .ht-share__btn svg { width: 15px; height: 15px; }
+
+  /* Trust badges */
+  .ht-trust { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* Energy arrow badge */
+  .ht-energy-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    background: var(--ht-green);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 10px 18px 10px 24px;
+    position: relative;
+    border-radius: 0;
+    letter-spacing: .01em;
+    line-height: 1;
+    white-space: nowrap;
+    margin-right: 4px;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+  }
+  .ht-energy-arrow__value {
+    font-size: 1em;
+    font-weight: 800;
+    letter-spacing: .01em;
+  }
+
+  /* Warranty pill badges */
+  .ht-trust__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #fff;
+    border: 1.5px solid var(--ht-border);
+    color: var(--ht-text);
+  }
+  .ht-trust__pill svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ht-green); }
+
+  /* Specs */
+  .ht-specs { background: #fff; border-radius: var(--ht-r); padding: 24px; border: 1px solid var(--ht-border); }
+  .ht-specs__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+  .ht-specs__row { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.5; }
+  .ht-specs__c { color: var(--ht-green); font-weight: 700; flex-shrink: 0; font-size: 16px; }
+  .ht-specs__l { color: var(--ht-muted); }
+  .ht-specs__v { font-weight: 700; color: var(--ht-text); }
+
+  /* Offer */
+  .ht-offer { font-size: 18px; font-weight: 700; color: var(--ht-green); margin: 0; }
+
+  /* ═══ Tabs (refreshed) ═══ */
+  .ht-tabs {
+    border: 1.5px solid var(--ht-border);
+    border-radius: var(--ht-r);
+    overflow: visible;
+    background: #fff;
+    margin-top: 18px;
+  }
+  .ht-tabs__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1.5px solid var(--ht-border);
+    border-top-left-radius: var(--ht-r);
+    border-top-right-radius: var(--ht-r);
+    overflow: hidden;
+  }
+  .ht-tabs__btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 40px 12px 18px;
+    background: var(--ht-bg-soft);
+    border: none;
+    cursor: pointer;
+    transition: background .2s;
+    font-family: inherit;
+    overflow: hidden;
+  }
+  .ht-tabs__btn:first-child {
+    border-right: 1.5px solid var(--ht-border);
+  }
+  /* Bottom indicator for active tab */
+  .ht-tabs__btn::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: transparent;
+    transition: background .2s;
+  }
+  .ht-tabs__btn.is-active {
+    background: #fff;
+  }
+  .ht-tabs__btn.is-active::after { background: var(--ht-green); }
+  .ht-tabs__btn.is-active .ht-tabs__ico { color: var(--ht-green); }
+  .ht-tabs__btn.is-active .ht-tabs__lbl { color: var(--ht-green); }
+  .ht-tabs__btn.is-active .ht-tabs__sub { color: var(--ht-text); }
+
+  .ht-tabs__ico { line-height: 1; color: #6b7378; }
+  .ht-tabs__ico svg { width: 28px; height: 28px; display: block; }
+  .ht-tabs__lbl { font-size: 17px; font-weight: 700; color: #2a2f33; transition: color .2s; line-height: 1.2; }
+  .ht-tabs__sub { font-size: 13px; color: var(--ht-muted); line-height: 1.35; text-align: center; padding: 0 6px; }
+
+  /* Pill badge sitting at the top of the tab */
+  .ht-tabs__badge {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 110px;
+    max-width: calc(100% - 16px);
+    padding: 5px 18px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #fff;
+    background: #a0a4a8;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  .ht-tabs__btn.is-active .ht-tabs__badge {
+    background: var(--ht-green);
+  }
+
+  /* Klarna + payment row under store-tab subtitle */
+  .ht-tabs__pay {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ht-muted);
+    margin-top: 4px;
+  }
+  .ht-tabs__pay-klarna {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffb3c7;
+    color: #17120f;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .ht-panel { display: none; padding: 24px; animation: htFade .25s ease; }
+  .ht-panel.is-active { display: block; }
+  @keyframes htFade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Install tab */
+  .ht-benefits { list-style: none; margin: 0 0 20px; padding: 0; }
+  .ht-benefits li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; font-size: 14px; line-height: 1.5; }
+  .ht-benefits li+li { border-top: 1px solid #f0f0f0; }
+  .ht-benefits__ico { flex-shrink: 0; width: 24px; height: 24px; background: var(--ht-green-light); color: var(--ht-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .ht-iprice { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .ht-iprice__l { font-size: 13px; color: var(--ht-muted); }
+  .ht-iprice__v { font-size: 16px; font-weight: 700; }
+  .ht-finance { font-size: 12px; color: var(--ht-muted); margin: 0 0 20px; line-height: 1.5; }
+  .ht-finance a { color: var(--ht-green); font-weight: 600; text-decoration: none; }
+
+  /* Google review trust card */
+  .ht-google-trust {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1.5px solid var(--ht-border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+  }
+  .ht-google-trust__logo { width: 28px; height: 28px; flex-shrink: 0; }
+  .ht-google-trust__info { display: flex; flex-direction: column; gap: 2px; }
+  .ht-google-trust__top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ht-text); }
+  .ht-google-trust__rating { font-weight: 800; color: var(--ht-heading); }
+  .ht-google-trust__stars { display: flex; gap: 1px; }
+  .ht-google-trust__star { color: #f5c518; font-size: 14px; }
+  .ht-google-trust__star--half { position: relative; color: #ddd; }
+  .ht-google-trust__star--half::before { content: '★'; position: absolute; left: 0; color: #f5c518; overflow: hidden; width: 50%; }
+  .ht-google-trust__bottom { font-size: 12px; color: var(--ht-muted); }
+  .ht-google-trust__bottom strong { color: var(--ht-green); }
+
+  /* Store tab */
+  .ht-sinfo { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .ht-sinfo__row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .ht-sinfo__ico { display: inline-flex; align-items: center; justify-content: center; color: var(--ht-green); line-height: 1; }
+  .ht-sinfo__ico svg { width: 16px; height: 16px; display: block; }
+  .ht-sklarna { background: #f5f0ff; border: 1px solid #e8dff5; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #555; display: flex; align-items: center; gap: 8px; }
+  .ht-sklarna strong { color: #17120f; }
+
+  /* Variants */
+  .ht-var__opt { margin-bottom: 16px; }
+  .ht-var__lbl { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .ht-var__blocks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ht-var__b { padding: 8px 16px; border: 1.5px solid var(--ht-border); border-radius: 6px; font-size: 13px; cursor: pointer; background: #fff; font-family: inherit; font-weight: 500; transition: border-color .15s, background .15s; }
+  .ht-var__b:hover { border-color: #999; }
+  .ht-var__b.is-active { border-color: var(--ht-green); background: var(--ht-green-light); color: var(--ht-green); font-weight: 600; }
+  .ht-var__b.is-sold { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+
+  /* Quantity */
+  .ht-qty { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .ht-qty__l { font-size: 13px; font-weight: 600; }
+  .ht-qty__w { display: flex; border: 1.5px solid var(--ht-border); border-radius: 6px; overflow: hidden; }
+  .ht-qty__btn { width: 38px; height: 38px; border: none; background: var(--ht-bg-soft); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+  .ht-qty__btn:hover { background: #e8e8e8; }
+  .ht-qty__in { width: 48px; height: 38px; border: none; border-left: 1.5px solid var(--ht-border); border-right: 1.5px solid var(--ht-border); text-align: center; font-size: 14px; font-weight: 600; font-family: inherit; -moz-appearance: textfield; }
+  .ht-qty__in::-webkit-inner-spin-button, .ht-qty__in::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* Inventory */
+  .ht-inv { font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .ht-inv__d { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .ht-inv__d--in { background: var(--ht-green); }
+  .ht-inv__d--low { background: #e67e22; }
+  .ht-inv__d--out { background: #e74c3c; }
+
+  /* Buttons */
+  .ht-btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 16px 24px; border: none; border-radius: 8px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; transition: transform .15s, box-shadow .2s, background .2s; letter-spacing: .02em; }
+  .ht-btn:active { transform: scale(.98); }
+  .ht-btn--green { background: linear-gradient(135deg,var(--ht-green),var(--ht-green-dark)); color: #fff; box-shadow: 0 4px 14px rgba(0,150,47,.25); }
+  .ht-btn--green:hover { box-shadow: 0 6px 20px rgba(0,150,47,.3); transform: translateY(-1px); color: #fff; }
+  .ht-btn--dark { background: var(--ht-text); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .ht-btn--dark:hover { background: #333; transform: translateY(-1px); }
+  .ht-btn--dark:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; transform: none; }
+  .ht-btn--outline { background: none; border: 1.5px solid var(--ht-border); color: var(--ht-muted); font-size: 13px; font-weight: 500; margin-top: 10px; }
+  .ht-btn--outline:hover { border-color: #999; color: var(--ht-text); }
+
+  /* Quotify slot */
+  .ht-slot-q:empty + .ht-q-fb { display: flex; }
+  .ht-slot-q:not(:empty) + .ht-q-fb { display: none; }
+  .ht-slot-k { margin-top: 12px; }
+
+  /* Footer */
+  .ht-tabs__ft { border-top: 1.5px solid var(--ht-border); padding: 14px 24px; display: flex; align-items: center; justify-content: center; gap: 16px; background: var(--ht-bg-soft); font-size: 13px; color: var(--ht-muted); flex-wrap: wrap; border-bottom-left-radius: var(--ht-r); border-bottom-right-radius: var(--ht-r); }
+  .ht-tabs__ft a { color: var(--ht-green); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .ht-tabs__ft a svg { width: 14px; height: 14px; display: block; }
+  .ht-tabs__ft a:hover { text-decoration: underline; }
+  .ht-tabs__ft-sep { color: #ddd; }
+
+  /* Description */
+  .ht-desc { border: 1.5px solid var(--ht-border); border-radius: var(--ht-r); padding: 24px; background: #fff; }
+  .ht-desc__h { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  .ht-desc__c { max-height: 200px; overflow: hidden; transition: max-height .4s; line-height: 1.7; font-size: 14px; color: #333; }
+  .ht-desc__c.is-open { max-height: 5000px; }
+
+  /* Rich text formatting from Shopify editor */
+  .ht-desc__c h1 { font-size: 24px; font-weight: 700; margin: 20px 0 10px; color: var(--ht-heading); line-height: 1.3; }
+  .ht-desc__c h2 { font-size: 20px; font-weight: 700; margin: 18px 0 8px; color: var(--ht-heading); line-height: 1.3; }
+  .ht-desc__c h3 { font-size: 17px; font-weight: 700; margin: 16px 0 8px; color: var(--ht-heading); line-height: 1.3; }
+  .ht-desc__c h4 { font-size: 15px; font-weight: 700; margin: 14px 0 6px; color: var(--ht-heading); line-height: 1.4; }
+  .ht-desc__c h5, .ht-desc__c h6 { font-size: 14px; font-weight: 700; margin: 12px 0 6px; color: var(--ht-heading); line-height: 1.4; }
+  .ht-desc__c p { margin: 0 0 12px; }
+  .ht-desc__c p:last-child { margin-bottom: 0; }
+  .ht-desc__c ul, .ht-desc__c ol { margin: 8px 0 12px; padding-left: 24px; }
+  .ht-desc__c li { margin-bottom: 4px; }
+  .ht-desc__c strong, .ht-desc__c b { font-weight: 700; color: var(--ht-heading); }
+  .ht-desc__c em, .ht-desc__c i { font-style: italic; }
+  .ht-desc__c a { color: var(--ht-green); text-decoration: underline; }
+  .ht-desc__c a:hover { text-decoration: none; }
+  .ht-desc__c table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  .ht-desc__c th, .ht-desc__c td { border: 1px solid var(--ht-border); padding: 8px 12px; text-align: left; }
+  .ht-desc__c th { background: var(--ht-bg-soft); font-weight: 700; }
+  .ht-desc__c img { max-width: 100%; height: auto; border-radius: 6px; margin: 8px 0; }
+  .ht-desc__c blockquote { border-left: 3px solid var(--ht-green); margin: 12px 0; padding: 8px 16px; color: var(--ht-muted); font-style: italic; }
+  .ht-desc__c hr { border: none; border-top: 1px solid var(--ht-border); margin: 16px 0; }
+
+  .ht-desc__t { background: none; border: none; color: var(--ht-green); cursor: pointer; font-size: 14px; font-weight: 600; padding: 0; margin-top: 10px; font-family: inherit; }
+
+  /* Responsive */
+  @media(max-width:999px){
+    .ht-product { --ht-gallery-max-h: 360px; }
+    .ht-grid { grid-template-columns: 1fr; gap: 24px; }
+    .ht-gal {
+      position: static;
+      min-width: 0;
+      max-width: 100%;
+      width: 100%;
+    }
+    .ht-gal__slide {
+      height: auto;
+      min-height: 0;
+    }
+    .ht-gal__slide img {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: var(--ht-gallery-max-h);
+      margin: 0 auto;
+    }
+    .ht-gal__carousel--peek .ht-gal__slide {
+      flex: 0 0 100%;
+      margin-right: 0;
+    }
+    .ht-gal__arrow { display: none !important; }
+    .ht-info { min-width: 0; max-width: 100%; }
+    .ht-title { font-size: 24px; }
+    .ht-specs__grid { grid-template-columns: 1fr; }
+    .ht-trust { gap: 8px; }
+    .ht-tabs__btn { padding: 36px 8px 16px; gap: 4px; }
+    .ht-tabs__lbl { font-size: 15px; }
+    .ht-tabs__sub { font-size: 12px; }
+    .ht-tabs__badge { font-size: 10px; padding: 4px 12px; min-width: 0; letter-spacing: .06em; }
+    .ht-tabs__pay { font-size: 11px; }
+    .ht-panel { padding: 20px 16px; }
+    .ht-tabs__ft { gap: 8px; flex-direction: column; text-align: center; }
+    .ht-tabs__ft-sep { display: none; }
+    .ht-lb__stage { padding: 60px 16px; }
+    .ht-lb__nav { width: 40px; height: 40px; font-size: 18px; }
+    .ht-lb__nav--prev { left: 8px; }
+    .ht-lb__nav--next { right: 8px; }
+    .ht-lb__mthumb { flex: 0 0 48px; width: 48px; height: 48px; }
+  }
+
+  /* Desktop: show arrows on hover */
+  @media(min-width:1000px){
+    .ht-gal {
+      position: sticky;
+      top: var(--ht-sticky-top);
+      align-self: start;
+    }
+    .ht-gal__arrow { display: flex; }
+    .ht-gal__carousel--peek .ht-gal__slide {
+      flex: 0 0 100%;
+      margin-right: 0;
+    }
+  }
+{% endstyle %}
+
+<section class="ht-product" data-section-id="{{ section.id }}">
+  <div class="ht-grid">
+
+    {%- comment -%}═══ GALLERY — Horizontal Carousel with Dots ═══{%- endcomment -%}
+    <div class="ht-gal">
+      <div class="ht-gal__carousel ht-gal__carousel--peek" id="htCarousel-{{ section.id }}">
+        <div class="ht-gal__track" id="htTrack-{{ section.id }}">
+          {%- if product.images.size > 0 -%}
+            {%- for image in product.images -%}
+              <div class="ht-gal__slide" data-ht-slide="{{ forloop.index0 }}" data-full="{{ image | image_url: width: 1600 }}">
+                <img src="{{ image | image_url: width: 900 }}" alt="{{ image.alt | escape }}" width="900" height="900" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}">
+              </div>
+            {%- endfor -%}
+          {%- else -%}
+            <div class="ht-gal__slide">
+              {{ 'product-1' | placeholder_svg_tag }}
+            </div>
+          {%- endif -%}
+        </div>
+        {%- if product.images.size > 1 -%}
+          <button type="button" class="ht-gal__arrow ht-gal__arrow--prev" data-ht-gal-prev aria-label="Edellinen">‹</button>
+          <button type="button" class="ht-gal__arrow ht-gal__arrow--next" data-ht-gal-next aria-label="Seuraava">›</button>
+        {%- endif -%}
+      </div>
+      {%- if product.images.size > 1 -%}
+        <div class="ht-gal__dots" id="htDots-{{ section.id }}">
+          {%- for image in product.images -%}
+            <button type="button" class="ht-gal__dot {% if forloop.first %}is-active{% endif %}" data-ht-dot="{{ forloop.index0 }}" aria-label="Kuva {{ forloop.index }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%}═══ PRODUCT INFO ═══{%- endcomment -%}
+    <div class="ht-info">
+
+      {%- if product.vendor != blank -%}
+        <h5 class="ht-vendor">{{ product.vendor }}</h5>
+      {%- endif -%}
+
+      <h1 class="ht-title">{{ product.title }}</h1>
+
+      {%- if current_variant.compare_at_price > current_variant.price -%}
+        {%- assign savings_amount = current_variant.compare_at_price | minus: current_variant.price -%}
+        <div class="ht-savings" data-ht-savings>Säästä {{ savings_amount | money }}</div>
+      {%- endif -%}
+
+      <div class="ht-price" id="htPrice-{{ section.id }}">
+        <span class="ht-price__now" data-ht-price>{{ current_variant.price | money }}</span>
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          <span class="ht-price__was" data-ht-compare>{{ current_variant.compare_at_price | money }}</span>
+        {%- endif -%}
+        {%- if cart.taxes_included -%}<span class="ht-price__tax">sis. ALV</span>{%- endif -%}
+      </div>
+
+      {%- if product.metafields.custom.lyhyt_tuotekuvaus != blank -%}
+        <p class="ht-short-desc">{{ product.metafields.custom.lyhyt_tuotekuvaus }}</p>
+      {%- endif -%}
+
+      <div class="ht-meta">
+        <div class="ht-stars" id="htStars-{{ section.id }}">
+          {%- if product.metafields.reviews.rating.value != blank -%}
+            {%- assign rating = product.metafields.reviews.rating.value.rating | times: 1 -%}
+            <div class="ht-stars__icons" aria-label="Arvosana {{ rating }}/5">
+              {%- for i in (1..5) -%}
+                <span class="ht-stars__star {% if i > rating %}ht-stars__star--empty{% endif %}">★</span>
+              {%- endfor -%}
+            </div>
+            <span>{{ product.metafields.reviews.rating_count | default: 0 }} arvostelua</span>
+          {%- else -%}
+            <div class="ht-stars__icons" aria-hidden="true">
+              <span class="ht-stars__star ht-stars__star--empty">★</span><span class="ht-stars__star ht-stars__star--empty">★</span><span class="ht-stars__star ht-stars__star--empty">★</span><span class="ht-stars__star ht-stars__star--empty">★</span><span class="ht-stars__star ht-stars__star--empty">★</span>
+            </div>
+            <span>Ei vielä arvosteluja</span>
+          {%- endif -%}
+        </div>
+        <div class="ht-share">
+          <button type="button" class="ht-share__btn" data-ht-share="facebook" aria-label="Jaa Facebookissa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></button>
+          <button type="button" class="ht-share__btn" data-ht-share="pinterest" aria-label="Jaa Pinterestissä"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12c0 5.1 3.2 9.4 7.6 11.2-.1-.9-.2-2.4 0-3.4.2-.9 1.4-6 1.4-6s-.4-.7-.4-1.8c0-1.7 1-2.9 2.2-2.9 1 0 1.5.8 1.5 1.7 0 1-.7 2.6-1 4-.3 1.2.6 2.2 1.8 2.2 2.1 0 3.8-2.2 3.8-5.5 0-2.9-2.1-4.9-5-4.9-3.4 0-5.4 2.6-5.4 5.2 0 1 .4 2.1.9 2.7.1.1.1.2.1.3l-.3 1.4c-.1.2-.2.3-.4.2-1.5-.7-2.4-2.9-2.4-4.6 0-3.8 2.8-7.3 7.9-7.3 4.2 0 7.4 3 7.4 6.9 0 4.1-2.6 7.5-6.2 7.5-1.2 0-2.4-.6-2.8-1.4l-.7 2.9c-.3 1-1 2.3-1.5 3.1 1.1.3 2.3.5 3.5.5 6.6 0 12-5.4 12-12S18.6 0 12 0z"/></svg></button>
+          <button type="button" class="ht-share__btn" data-ht-share="twitter" aria-label="Jaa Twitterissä"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5 0-.28-.03-.56-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg></button>
+          <button type="button" class="ht-share__btn" data-ht-share="email" aria-label="Jaa sähköpostilla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="ht-trust">
+        {%- if product.metafields.custom.energialuokka_lam_viil != blank -%}
+          <span class="ht-energy-arrow">
+            <span class="ht-energy-arrow__value">{{ product.metafields.custom.energialuokka_lam_viil }}</span>
+          </span>
+        {%- endif -%}
+
+        <span class="ht-trust__pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          2 vuoden asennustakuu
+        </span>
+
+        {%- if product.metafields.custom.takuuaika != blank -%}
+          <span class="ht-trust__pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Takuu: {{ product.metafields.custom.takuuaika }}
+          </span>
+        {%- endif -%}
+      </div>
+
+      {%- liquid
+        assign has_specs = false
+        if product.metafields.custom.lammitysteho_nimellis_max != blank or product.metafields.custom.scop != blank or product.metafields.custom.viilennysteho_nimellis != blank or product.metafields.custom.seer != blank or product.metafields.custom.energialuokka_lam_viil != blank or product.metafields.custom.lammitysala_suositus != blank or product.metafields.custom.viilennysala_suositus != blank or product.metafields.custom.sisayksikon_aanitaso_min != blank or product.metafields.custom.wifi != blank
+          assign has_specs = true
+        endif
+      -%}
+      {%- if has_specs -%}
+        <div class="ht-specs">
+          <div class="ht-specs__grid">
+
+            {%- assign val = product.metafields.custom.lammitysala_suositus -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Lämmitysala: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.lammitysteho_nimellis_max -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Lämmitysteho: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.scop -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">SCOP: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.seer -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">SEER: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.viilennysteho_nimellis -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Viilennysteho: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.viilennysala_suositus -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Viilennysala: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.energialuokka_lam_viil -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Energialuokka: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.sisayksikon_aanitaso_min -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Sisäyksikön äänitaso (min): </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+            {%- assign val = product.metafields.custom.wifi -%}
+            {%- if val != blank and val != "Vain lämmitykseen" and val != "Vain viilennykseen" -%}
+              <div class="ht-specs__row"><span class="ht-specs__c">✔</span><span><span class="ht-specs__l">Sisäänrakennettu Wifi: </span><span class="ht-specs__v">{{ val }}</span></span></div>
+            {%- endif -%}
+
+          </div>
+        </div>
+      {%- endif -%}
+
+      {%- if product.metafields.custom.tarjousteksti != blank -%}
+        <h4 class="ht-offer">{{ product.metafields.custom.tarjousteksti }}</h4>
+      {%- endif -%}
+
+      <div class="ht-tabs" id="htTabs-{{ section.id }}">
+        <div class="ht-tabs__nav" role="tablist">
+          <button class="ht-tabs__btn is-active" type="button" role="tab" data-ht-tab="install" aria-selected="true">
+            <span class="ht-tabs__badge">Suosituin</span>
+            <span class="ht-tabs__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </span>
+            <span class="ht-tabs__lbl">Tilaa asennettuna</span>
+            <span class="ht-tabs__sub">Avaimet käteen</span>
+          </button>
+          <button class="ht-tabs__btn" type="button" role="tab" data-ht-tab="store" aria-selected="false">
+            <span class="ht-tabs__badge">Onko sinulla jo asentaja?</span>
+            <span class="ht-tabs__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </span>
+            <span class="ht-tabs__lbl">Osta verkkokaupasta</span>
+            <span class="ht-tabs__sub">Pelkkä laite koko Suomeen toimitettuna</span>
+            <span class="ht-tabs__pay">
+              <span class="ht-tabs__pay-klarna">Klarna</span>
+              <span>+ kaikki suosituimmat maksutavat</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="ht-panel is-active" role="tabpanel" data-ht-panel="install">
+
+          {%- if section.settings.google_rating != blank -%}
+            <div class="ht-google-trust">
+              <svg class="ht-google-trust__logo" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 33.5 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 15.5 18.8 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.5-11.1-8.2l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+              <div class="ht-google-trust__info">
+                <div class="ht-google-trust__top">
+                  <span>Google</span>
+                  <span class="ht-google-trust__rating">{{ section.settings.google_rating }}</span>
+                  <span class="ht-google-trust__stars">
+                    <span class="ht-google-trust__star">★</span>
+                    <span class="ht-google-trust__star">★</span>
+                    <span class="ht-google-trust__star">★</span>
+                    <span class="ht-google-trust__star">★</span>
+                    <span class="ht-google-trust__star--half">★</span>
+                  </span>
+                  <span>Erinomainen</span>
+                </div>
+                <div class="ht-google-trust__bottom">
+                  <strong>+{{ section.settings.google_review_count }} arvostelua</strong> — Hesatek
+                </div>
+              </div>
+            </div>
+          {%- endif -%}
+
+          <ul class="ht-benefits">
+            <li><span class="ht-benefits__ico">✓</span><span>Ilmainen kartoitus ja tarjous – ei sido hankintaan</span></li>
+            <li><span class="ht-benefits__ico">✓</span><span>Yksilöity asennussuunnitelma</span></li>
+            <li><span class="ht-benefits__ico">✓</span><span>2 vuoden asennustakuu</span></li>
+            <li><span class="ht-benefits__ico">✓</span><span>Virallinen jälleenmyyjä ja asentaja</span></li>
+          </ul>
+          <div class="ht-iprice"><span class="ht-iprice__l">Perusasennus alk.</span><span class="ht-iprice__v">{{ section.settings.install_price }}</span></div>
+          <p class="ht-finance">Asennettuna alk. <strong>{{ section.settings.finance_monthly }}</strong> OP Rahoituksella.{%- if section.settings.finance_link != blank %} <a href="{{ section.settings.finance_link }}">Lue lisää →</a>{%- endif -%}</p>
+
+          <div class="ht-slot-q" id="htSlotQ-{{ section.id }}"></div>
+          <a href="{{ section.settings.quote_link | default: '/pages/jata-tarjouspyynto' }}" class="ht-btn ht-btn--green ht-q-fb">Pyydä tarjous →</a>
+
+          {%- if section.settings.compare_link != blank -%}
+            <a href="{{ section.settings.compare_link }}" class="ht-btn ht-btn--outline">⇄ Vertaa ilmalämpöpumppuja</a>
+          {%- endif -%}
+        </div>
+
+        <div class="ht-panel" role="tabpanel" data-ht-panel="store">
+          <div class="ht-sinfo">
+            <div class="ht-sinfo__row"><span class="ht-sinfo__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M14 9h4l4 4v4h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span><span>Toimitus koko Suomeen 3–7 päivässä</span></div>
+            <div class="ht-sinfo__row"><span class="ht-sinfo__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><span>Verkkopankit, korttimaksut ja Klarna</span></div>
+          </div>
+
+          {%- form 'product', product, id: product_form_id, novalidate: 'novalidate', data-ht-form: '' -%}
+            <input type="hidden" name="id" value="{{ current_variant.id }}" data-ht-vid>
+            {%- unless product.has_only_default_variant -%}
+              <div id="htVar-{{ section.id }}">
+                {%- for option in product.options_with_values -%}
+                  <div class="ht-var__opt">
+                    <label class="ht-var__lbl">{{ option.name }}:</label>
+                    <div class="ht-var__blocks" data-ht-oi="{{ forloop.index0 }}">
+                      {%- for value in option.values -%}
+                        <button type="button" class="ht-var__b {% if value == option.selected_value %}is-active{% endif %}" data-ht-ov="{{ value | escape }}">{{ value }}</button>
+                      {%- endfor -%}
+                    </div>
+                  </div>
+                {%- endfor -%}
+              </div>
+            {%- endunless -%}
+            <noscript><select name="id">{%- for v in product.variants -%}<option value="{{ v.id }}" {% if v == current_variant %}selected{% endif %} {% unless v.available %}disabled{% endunless %}>{{ v.title }} — {{ v.price | money }}</option>{%- endfor -%}</select></noscript>
+            <div class="ht-inv" id="htInv-{{ section.id }}">
+              {%- if current_variant.available -%}
+                {%- if current_variant.inventory_quantity != nil and current_variant.inventory_quantity <= 2 and current_variant.inventory_quantity > 0 -%}
+                  <span class="ht-inv__d ht-inv__d--low"></span><span>Vain {{ current_variant.inventory_quantity }} jäljellä</span>
+                {%- else -%}
+                  <span class="ht-inv__d ht-inv__d--in"></span><span>Varastossa</span>
+                {%- endif -%}
+              {%- else -%}
+                <span class="ht-inv__d ht-inv__d--out"></span><span>Loppuunmyyty</span>
+              {%- endif -%}
+            </div>
+            <div class="ht-qty"><span class="ht-qty__l">Määrä:</span><div class="ht-qty__w"><button type="button" class="ht-qty__btn" data-ht-qm>−</button><input type="number" name="quantity" value="1" min="1" class="ht-qty__in" data-ht-qi><button type="button" class="ht-qty__btn" data-ht-qp>+</button></div></div>
+            <button type="submit" class="ht-btn ht-btn--dark" data-ht-atc {% unless current_variant.available %}disabled{% endunless %}>{%- if current_variant.available -%}Lisää ostoskoriin — {{ current_variant.price | money }}{%- else -%}Loppuunmyyty{%- endif -%}</button>
+          {%- endform -%}
+          <div class="ht-slot-k" id="htSlotK-{{ section.id }}"></div>
+        </div>
+
+        <div class="ht-tabs__ft">
+          <span>Tarvitsetko apua?</span>
+          {%- if section.settings.contact_phone != blank -%}<a href="tel:{{ section.settings.contact_phone | remove: ' ' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.89.33 1.76.63 2.59a2 2 0 0 1-.45 2.11L8 9.91a16 16 0 0 0 6.09 6.09l1.49-1.29a2 2 0 0 1 2.11-.45c.83.3 1.7.51 2.59.63A2 2 0 0 1 22 16.92z"/></svg>{{ section.settings.contact_phone }}</a>{%- endif -%}
+          {%- if section.settings.contact_phone != blank and section.settings.contact_email != blank -%}<span class="ht-tabs__ft-sep">|</span>{%- endif -%}
+          {%- if section.settings.contact_email != blank -%}<a href="mailto:{{ section.settings.contact_email }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>{{ section.settings.contact_email }}</a>{%- endif -%}
+        </div>
+      </div>
+
+      {%- if product.description != blank -%}
+        <div class="ht-desc">
+          <h2 class="ht-desc__h">Tuotekuvaus</h2>
+          <div class="ht-desc__c" id="htDesc-{{ section.id }}">{{ product.description }}</div>
+          <button type="button" class="ht-desc__t" data-ht-dt>Näytä lisää</button>
+        </div>
+      {%- endif -%}
+
+      <div id="htApps-{{ section.id }}" style="display:none">
+        {%- for block in section.blocks -%}
+          {%- if block.type == '@app' -%}
+            <div data-ht-app {{ block.shopify_attributes }}>{% render block %}</div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+{%- comment -%}═══ LIGHTBOX ═══{%- endcomment -%}
+<div class="ht-lb" id="htLb-{{ section.id }}" aria-hidden="true" aria-modal="true" role="dialog" tabindex="-1">
+  <div class="ht-lb__topbar">
+    <span class="ht-lb__count" id="htLbCount-{{ section.id }}"></span>
+    <button class="ht-lb__close" aria-label="Sulje">&times;</button>
+  </div>
+  <div class="ht-lb__stage">
+    {%- if product.images.size > 1 -%}
+      <button class="ht-lb__nav ht-lb__nav--prev" aria-label="Edellinen">&#8249;</button>
+      <button class="ht-lb__nav ht-lb__nav--next" aria-label="Seuraava">&#8250;</button>
+    {%- endif -%}
+    <img class="ht-lb__img" src="" alt="" id="htLbImg-{{ section.id }}">
+  </div>
+  {%- if product.images.size > 1 -%}
+    <div class="ht-lb__thumbstrip" id="htLbThumbs-{{ section.id }}">
+      {%- for image in product.images -%}
+        <button type="button" class="ht-lb__mthumb {% if forloop.first %}is-active{% endif %}" data-lb-idx="{{ forloop.index0 }}">
+          <img src="{{ image | image_url: width: 100 }}" alt="{{ image.alt | escape }}" width="100" height="100" loading="lazy">
+        </button>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+</div>
+
+<script>
+(function(){
+  var SID={{ section.id | json }},P={{ product | json }},MF={{ shop.money_format | json }};
+  function fm(c){var a=(c/100).toFixed(2).replace('.',',');return MF.replace(/\{\{\s*amount[^}]*\}\}/,a).replace(/\{\{\s*amount_no_decimals[^}]*\}\}/,Math.round(c/100));}
+  function $(s,c){return(c||document).querySelector(s);}
+  function $$(s,c){return(c||document).querySelectorAll(s);}
+  var sec=$('[data-section-id="'+SID+'"]');
+  if(!sec)return;
+
+  /* ═══ CAROUSEL GALLERY ═══ */
+  var track=$('#htTrack-'+SID);
+  var slides=$$('.ht-gal__slide',sec);
+  var dots=$$('.ht-gal__dot',sec);
+  var galIdx=0;
+  var slideCount=slides.length;
+
+  // Build image data from slides
+  var galImgs=[];
+  slides.forEach(function(s){
+    var img=$('img',s);
+    galImgs.push({
+      src: img ? img.src : '',
+      full: s.dataset.full || (img ? img.src : ''),
+      alt: img ? (img.alt||'') : ''
+    });
+  });
+
+  function getSlideWidth(){
+    if(!slides[0]) return 0;
+    // Include margin in width calculation
+    var style = window.getComputedStyle(slides[0]);
+    return slides[0].offsetWidth + parseInt(style.marginRight || 0);
+  }
+
+  function goToSlide(idx){
+    if(idx<0) idx=0;
+    if(idx>=slideCount) idx=slideCount-1;
+    galIdx=idx;
+    var offset = getSlideWidth() * idx;
+    track.style.transform='translateX(-'+offset+'px)';
+    // Update dots
+    dots.forEach(function(d,i){
+      var active = i===idx;
+      d.classList.toggle('is-active', active);
+      if (active) d.setAttribute('aria-current','true');
+      else d.removeAttribute('aria-current');
+    });
+  }
+
+  // Dot clicks
+  dots.forEach(function(d,i){
+    d.addEventListener('click',function(){ goToSlide(i); });
+  });
+
+  // Arrow clicks
+  var galPrev=$('[data-ht-gal-prev]',sec),galNext=$('[data-ht-gal-next]',sec);
+  if(galPrev) galPrev.addEventListener('click',function(e){ e.stopPropagation(); goToSlide(galIdx-1); });
+  if(galNext) galNext.addEventListener('click',function(e){ e.stopPropagation(); goToSlide(galIdx+1); });
+
+  // Touch swipe on carousel
+  var carousel=$('#htCarousel-'+SID);
+  var touchStartX=0,touchStartY=0,isSwiping=false;
+  if(carousel){
+    carousel.addEventListener('touchstart',function(e){
+      touchStartX=e.touches[0].clientX;
+      touchStartY=e.touches[0].clientY;
+      isSwiping=false;
+      track.style.transition='none';
+    },{passive:true});
+    carousel.addEventListener('touchmove',function(e){
+      var dx=e.touches[0].clientX-touchStartX;
+      var dy=e.touches[0].clientY-touchStartY;
+      if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>10){
+        isSwiping=true;
+        var base=getSlideWidth()*galIdx;
+        track.style.transform='translateX('+(-base+dx)+'px)';
+      }
+    },{passive:true});
+    carousel.addEventListener('touchend',function(e){
+      track.style.transition='';
+      var dx=e.changedTouches[0].clientX-touchStartX;
+      if(isSwiping&&Math.abs(dx)>40){
+        if(dx<0) goToSlide(galIdx+1);
+        else goToSlide(galIdx-1);
+      } else {
+        goToSlide(galIdx);
+      }
+    });
+  }
+
+  goToSlide(galIdx);
+
+  // Recalculate on resize
+  var resizeTimer;
+  window.addEventListener('resize',function(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(function(){ goToSlide(galIdx); },100);
+  });
+
+  /* ═══ LIGHTBOX ═══ */
+  var lb=$('#htLb-'+SID),lbImg=$('#htLbImg-'+SID),lbCount=$('#htLbCount-'+SID);
+  var lbThumbs=$$('[data-lb-idx]');
+  var lbIdx=0;
+  var lastFocusedBeforeLb=null;
+
+  function getFocusable(root){
+    return Array.prototype.slice.call(root.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(function(el){
+      return !el.disabled && el.getAttribute('aria-hidden') !== 'true';
+    });
+  }
+
+  function showLbImg(idx){
+    if(idx<0) idx=galImgs.length-1;
+    if(idx>=galImgs.length) idx=0;
+    lbIdx=idx;
+    lbImg.classList.add('is-switching');
+    setTimeout(function(){
+      lbImg.src=galImgs[idx].full;
+      lbImg.alt=galImgs[idx].alt;
+      lbImg.onload=function(){ lbImg.classList.remove('is-switching'); };
+      setTimeout(function(){ lbImg.classList.remove('is-switching'); },100);
+    },150);
+    if(lbCount) lbCount.textContent=(idx+1)+' / '+galImgs.length;
+    lbThumbs.forEach(function(t,i){
+      t.classList.toggle('is-active',i===idx);
+      if(i===idx) t.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+    });
+  }
+
+  function openLb(idx){
+    lbIdx=idx||0;
+    lastFocusedBeforeLb=document.activeElement;
+    showLbImg(lbIdx);
+    lb.classList.add('is-open');
+    lb.setAttribute('aria-hidden','false');
+    document.body.style.overflow='hidden';
+    preloadLb(lbIdx+1);
+    preloadLb(lbIdx-1);
+    setTimeout(function(){
+      var focusable=getFocusable(lb);
+      if(focusable[0]) focusable[0].focus();
+      else lb.focus();
+    },0);
+  }
+  function closeLb(){
+    lb.classList.remove('is-open');
+    lb.setAttribute('aria-hidden','true');
+    document.body.style.overflow='';
+    if(lastFocusedBeforeLb && typeof lastFocusedBeforeLb.focus === 'function') lastFocusedBeforeLb.focus();
+  }
+  function preloadLb(idx){
+    if(idx<0) idx=galImgs.length-1;
+    if(idx>=galImgs.length) idx=0;
+    var img=new Image();
+    img.src=galImgs[idx].full;
+  }
+
+  // Click on slide opens lightbox
+  slides.forEach(function(s,i){
+    s.addEventListener('click',function(){
+      if(isSwiping) return;
+      openLb(i);
+    });
+  });
+
+  if(lb){
+    $('.ht-lb__close',lb).addEventListener('click',closeLb);
+    var lbPrevBtn=$('.ht-lb__nav--prev',lb),lbNextBtn=$('.ht-lb__nav--next',lb);
+    if(lbPrevBtn) lbPrevBtn.addEventListener('click',function(){ showLbImg(lbIdx-1); preloadLb(lbIdx-1); });
+    if(lbNextBtn) lbNextBtn.addEventListener('click',function(){ showLbImg(lbIdx+1); preloadLb(lbIdx+1); });
+    lb.addEventListener('click',function(e){ if(e.target===lb||e.target.classList.contains('ht-lb__stage')) closeLb(); });
+
+    lbThumbs.forEach(function(t){
+      t.addEventListener('click',function(){ showLbImg(parseInt(t.dataset.lbIdx, 10)); });
+    });
+
+    var lbTouchX=0,lbSwiping=false;
+    lb.addEventListener('touchstart',function(e){ lbTouchX=e.touches[0].clientX; lbSwiping=false; },{passive:true});
+    lb.addEventListener('touchmove',function(e){
+      if(Math.abs(e.touches[0].clientX-lbTouchX)>10) lbSwiping=true;
+    },{passive:true});
+    lb.addEventListener('touchend',function(e){
+      var dx=e.changedTouches[0].clientX-lbTouchX;
+      if(lbSwiping&&Math.abs(dx)>40){
+        if(dx<0) showLbImg(lbIdx+1);
+        else showLbImg(lbIdx-1);
+      }
+    });
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(lb&&lb.classList.contains('is-open')){
+      if(e.key==='Escape') closeLb();
+      if(e.key==='ArrowLeft') showLbImg(lbIdx-1);
+      if(e.key==='ArrowRight') showLbImg(lbIdx+1);
+      if(e.key==='Tab'){
+        var focusable=getFocusable(lb);
+        if(!focusable.length){
+          e.preventDefault();
+          lb.focus();
+          return;
+        }
+        var first=focusable[0],last=focusable[focusable.length-1];
+        if(e.shiftKey && document.activeElement===first){
+          e.preventDefault();
+          last.focus();
+        }else if(!e.shiftKey && document.activeElement===last){
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+  });
+
+  /* ═══ TABS ═══ */
+  var tBtns=$$('[data-ht-tab]',sec),tPnls=$$('[data-ht-panel]',sec);
+  function setActiveTab(tabName, focusTarget){
+    tBtns.forEach(function(x){x.classList.remove('is-active');x.setAttribute('aria-selected','false');});
+    tPnls.forEach(function(x){x.classList.remove('is-active');});
+    var b=$('[data-ht-tab="'+tabName+'"]',sec);
+    if(!b) return;
+    b.classList.add('is-active');b.setAttribute('aria-selected','true');
+    var p=$('[data-ht-panel="'+tabName+'"]',sec);
+    if(p)p.classList.add('is-active');
+    if(focusTarget){
+      var target=$(focusTarget,sec);
+      if(target) target.focus();
+    }
+  }
+  tBtns.forEach(function(b){b.addEventListener('click',function(){
+    setActiveTab(b.dataset.htTab);
+  });});
+
+  /* ═══ QUANTITY ═══ */
+  var qI=$('[data-ht-qi]',sec),qM=$('[data-ht-qm]',sec),qP=$('[data-ht-qp]',sec);
+  if(qM)qM.addEventListener('click',function(){qI.value=Math.max(1,(parseInt(qI.value)||1)-1);});
+  if(qP)qP.addEventListener('click',function(){qI.value=(parseInt(qI.value)||1)+1;});
+
+  /* ═══ SHARE ═══ */
+  $$('[data-ht-share]',sec).forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var t=btn.dataset.htShare,u=location.href,n=document.title,s='';
+      if(t==='facebook')s='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u);
+      else if(t==='pinterest')s='https://pinterest.com/pin/create/button/?url='+encodeURIComponent(u)+'&description='+encodeURIComponent(n);
+      else if(t==='twitter')s='https://twitter.com/intent/tweet?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(n);
+      else if(t==='email')s='mailto:?subject='+encodeURIComponent(n)+'&body='+encodeURIComponent(u);
+      if(s)window.open(s,t==='email'?'_self':'_blank','width=600,height=450');
+    });
+  });
+
+  /* ═══ VARIANTS ═══ */
+  var variants=P.variants,selOpts=(variants.find(function(v){return v.available;})||variants[0]).options.slice();
+  $$('[data-ht-oi]',sec).forEach(function(grp){
+    var idx=parseInt(grp.dataset.htOi, 10);
+    $$('[data-ht-ov]',grp).forEach(function(btn){
+      btn.addEventListener('click',function(){
+        $$('[data-ht-ov]',grp).forEach(function(x){x.classList.remove('is-active');});
+        btn.classList.add('is-active');
+        selOpts[idx]=btn.dataset.htOv;
+        var m=variants.find(function(v){return v.options.every(function(o,i){return o===selOpts[i];});});
+        if(m)updVar(m);
+      });
+    });
+  });
+
+  function updVar(v){
+    var vid=$('[data-ht-vid]',sec);if(vid)vid.value=v.id;
+    var pEl=$('[data-ht-price]',sec);if(pEl)pEl.textContent=fm(v.price);
+    var cEl=$('[data-ht-compare]',sec);
+    if(v.compare_at_price&&v.compare_at_price>v.price){
+      if(!cEl){cEl=document.createElement('span');cEl.className='ht-price__was';cEl.setAttribute('data-ht-compare','');pEl.parentNode.insertBefore(cEl,pEl.nextSibling);}
+      cEl.textContent=fm(v.compare_at_price);cEl.style.display='';
+    }else{if(cEl)cEl.style.display='none';}
+    var savEl=$('[data-ht-savings]',sec);
+    if(v.compare_at_price&&v.compare_at_price>v.price){
+      var diff=v.compare_at_price-v.price;
+      if(!savEl){savEl=document.createElement('div');savEl.className='ht-savings';savEl.setAttribute('data-ht-savings','');pEl.parentNode.parentNode.insertBefore(savEl,pEl.parentNode);}
+      savEl.textContent='Säästä '+fm(diff);savEl.style.display='';
+    }else{if(savEl)savEl.style.display='none';}
+    var atc=$('[data-ht-atc]',sec);
+    if(atc){atc.disabled=!v.available;atc.textContent=v.available?'Lisää ostoskoriin — '+fm(v.price):'Loppuunmyyty';}
+    var inv=$('#htInv-'+SID);
+    if(inv){
+      if(!v.available)inv.innerHTML='<span class="ht-inv__d ht-inv__d--out"></span><span>Loppuunmyyty</span>';
+      else if(v.inventory_quantity!=null&&v.inventory_quantity<=2&&v.inventory_quantity>0)inv.innerHTML='<span class="ht-inv__d ht-inv__d--low"></span><span>Vain '+v.inventory_quantity+' jäljellä</span>';
+      else inv.innerHTML='<span class="ht-inv__d ht-inv__d--in"></span><span>Varastossa</span>';
+    }
+    if(v.featured_image){
+      // Find matching slide and go to it
+      for(var si=0;si<galImgs.length;si++){
+        if(galImgs[si].src.indexOf(v.featured_image.src)>-1||v.featured_image.src.indexOf(galImgs[si].src)>-1){
+          goToSlide(si);
+          break;
+        }
+      }
+    }
+    if(history.replaceState){var u=new URL(location.href);u.searchParams.set('variant',v.id);history.replaceState({},'',u);}
+  }
+
+  /* ═══ DESCRIPTION ═══ */
+  var dt=$('[data-ht-dt]',sec),dc=$('#htDesc-'+SID);
+  if(dt&&dc)dt.addEventListener('click',function(){var o=dc.classList.toggle('is-open');dt.textContent=o?'Näytä vähemmän':'Näytä lisää';});
+
+  /* ═══ APP BLOCKS ═══ */
+  function relocate(){
+    var apps=$('#htApps-'+SID);if(!apps)return;
+    var qSlot=$('#htSlotQ-'+SID),kSlot=$('#htSlotK-'+SID);
+    Array.from(apps.children).forEach(function(bl){
+      var h=bl.innerHTML.toLowerCase();
+      if((h.indexOf('quotify')>-1||h.indexOf('quote')>-1)&&qSlot){bl.style.display='';qSlot.appendChild(bl);}
+      else if(h.indexOf('klarna')>-1&&kSlot){bl.style.display='';kSlot.appendChild(bl);}
+    });
+  }
+  setTimeout(relocate,200);setTimeout(relocate,1000);
+  if(window.Shopify&&window.Shopify.designMode){
+    document.addEventListener('shopify:section:load',function(e){if(e.detail.sectionId===SID)setTimeout(relocate,500);});
+  }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Hesatek tuotesivu",
+  "tag": "div",
+  "class": "hesatek-product-section",
+  "blocks": [{ "type": "@app" }],
+  "settings": [
+    { "type": "header", "content": "Ulkoasu" },
+    { "type": "color", "id": "accent_color", "label": "Pääväri", "default": "#00962f" },
+    { "type": "header", "content": "Google-arvostelut (asennuspalvelu)" },
+    { "type": "text", "id": "google_rating", "label": "Google-arvosana", "default": "4.6" },
+    { "type": "text", "id": "google_review_count", "label": "Arvostelujen määrä", "default": "260" },
+    { "type": "header", "content": "Asennus-välilehti" },
+    { "type": "text", "id": "install_price", "label": "Asennushinta", "default": "700 €" },
+    { "type": "text", "id": "finance_monthly", "label": "Kuukausierä", "default": "50 €/kk" },
+    { "type": "url", "id": "finance_link", "label": "Rahoituslinkki" },
+    { "type": "url", "id": "quote_link", "label": "Tarjouspyyntölinkki" },
+    { "type": "url", "id": "compare_link", "label": "Vertailulinkki" },
+    { "type": "header", "content": "Yhteystiedot" },
+    { "type": "text", "id": "contact_phone", "label": "Puhelinnumero", "default": "09 4289 1192" },
+    { "type": "text", "id": "contact_email", "label": "Sähköposti", "default": "myynti@hesatek.fi" }
+  ],
+  "presets": [{ "name": "Hesatek tuotesivu" }]
+}
+{% endschema %}
